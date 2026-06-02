@@ -1,0 +1,147 @@
+= GitHub App Setup
+
+== Overview
+
+The application uses a GitHub App installed at the organization level. The app definition is stored in `config/github-app.manifest.json` and registered through GitHub's App Manifest flow.
+
+See xref:adr/0005-use-github-app-manifest-registration.adoc[ADR 0005] and xref:adr/0006-request-pull-request-permissions-upfront.adoc[ADR 0006].
+
+== Automated Steps
+
+The local tool supports:
+
+* Loading and validating the versioned app manifest.
+* Printing the GitHub organization manifest registration URL and manifest payload.
+* Receiving the manifest redirect code through a local callback server.
+* Exchanging the manifest code for app credentials.
+* Writing generated credentials to ignored local files.
+* Listing installations with a GitHub App JWT.
+* Creating installation tokens.
+* Listing repositories accessible to the installation.
+
+== GitHub UI/Admin Approval Steps
+
+GitHub requires organization owner or administrator approval for:
+
+* Creating or confirming the GitHub App registration owner.
+* Installing the app in the organization.
+* Selecting all repositories during installation.
+* Approving the requested permissions.
+* Approving any future permission increases.
+
+== Permissions
+
+The app manifest requests these permissions upfront:
+
+[cols="1,1,2",options="header"]
+|===
+| Permission
+| Access
+| Reason
+
+| `metadata`
+| `read`
+| Discover repository metadata.
+
+| `contents`
+| `write`
+| Future pull request branches and file changes.
+
+| `pull_requests`
+| `write`
+| Future pull request creation and updates.
+|===
+
+The application does not create pull requests, issues, branches, commits, files, labels, or any other repository modifications by default.
+
+== Local Flow
+
+Start the local registration helper:
+
+[source,shell]
+----
+# GitHub.com
+uv run gh-repo-watcher register-app --org ACME
+----
+
+For GitHub Enterprise Server, set `GH_HOST` like the GitHub CLI supports:
+
+[source,shell]
+----
+# GitHub Enterprise Server
+export GH_HOST=company.ghe.com
+uv run gh-repo-watcher register-app --org ACME
+----
+
+With `GH_HOST=company.ghe.com`, the tool uses `https://company.ghe.com` as the web URL and `https://company.ghe.com/api/v3` as the API URL. Explicit `--github-url` and `--api-url` flags are also supported.
+
+Open the printed local URL, then click btn:[Create GitHub App]. The local page submits the manifest JSON to GitHub using the required `POST` form field.
+
+After GitHub redirects back to the local callback, the command exchanges the temporary code and writes ignored credentials under `var/`.
+
+To inspect the manifest registration URL and payload without submitting it:
+
+[source,shell]
+----
+uv run gh-repo-watcher manifest-url --org ACME
+----
+
+Install the app in the organization through GitHub's UI and choose all repositories.
+
+After loading generated credentials, print the installation URL:
+
+[source,shell]
+----
+# Import generated app credentials into your shell.
+set -a
+. var/.env
+set +a
+uv run gh-repo-watcher install-url
+----
+
+For GitHub Enterprise Server:
+
+[source,shell]
+----
+# GitHub Enterprise Server
+uv run gh-repo-watcher install-url --github-url https://company.ghe.com
+----
+
+Open the printed URL, select the organization, and choose access to all repositories.
+
+The manifest creates a public GitHub App so the same app registration can be installed into other organizations, subject to each organization's admin approval.
+
+The app does not configure a post-install setup URL. After installation, stay in GitHub and continue with the local installation-id lookup below. If an older app registration redirects to `localhost` after installation, edit the GitHub App settings and remove the setup URL.
+
+Resolve the installation id:
+
+[source,shell]
+----
+uv run gh-repo-watcher installations --org ACME
+----
+
+Discover repositories:
+
+[source,shell]
+----
+# GitHub.com, or GitHub Enterprise Server if GH_HOST/GH_REPO_WATCHER_API_URL is set.
+uv run gh-repo-watcher discover --org ACME
+----
+
+For GitHub Enterprise Server, prefer `GH_HOST`:
+
+[source,shell]
+----
+# GitHub Enterprise Server
+export GH_HOST=company.ghe.com
+uv run gh-repo-watcher discover --org ACME
+----
+
+You can also set explicit URLs:
+
+[source,shell]
+----
+export GH_REPO_WATCHER_WEB_URL=https://company.ghe.com
+export GH_REPO_WATCHER_API_URL=https://company.ghe.com/api/v3
+uv run gh-repo-watcher discover --org ACME
+----

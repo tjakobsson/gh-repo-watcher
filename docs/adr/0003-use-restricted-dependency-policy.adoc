@@ -1,0 +1,21 @@
+= 0003. Use Restricted Dependency Policy
+
+== Status
+
+Accepted
+
+== Context
+
+The application should be small, locally runnable, and easy to trust. Dependencies can add licensing, maintenance, and supply-chain risk.
+
+== Decision
+
+The project will not use copyleft dependencies. Dependencies must use permissive licenses and have substantial community backing. Runtime dependencies require an ADR or an update to an existing dependency ADR. Development dependencies must be documented and justified in `docs/developer-guide.adoc`.
+
+We prefer standard-library implementations where practical and avoid GitHub SDKs or web frameworks unless a future ADR justifies them.
+
+For GitHub access specifically, the current implementation uses direct REST calls because the API surface is small, GitHub App authentication and installation scope should remain explicit, GitHub Enterprise host behavior must be visible, and repository side-effecting operations should be easy to identify. A GitHub SDK can be reconsidered if the API surface grows enough that pagination, retries, GraphQL, previews, or endpoint coverage outweigh the dependency cost.
+
+== Consequences
+
+The dependency surface remains small and easier to audit. Some implementation tasks require more direct code than using a framework or SDK. Adding dependencies requires explicit review and documentation. GitHub API behavior remains transparent at the cost of manually maintaining a small HTTP wrapper.

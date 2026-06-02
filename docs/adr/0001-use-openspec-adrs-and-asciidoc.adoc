@@ -1,0 +1,19 @@
+= 0001. Use OpenSpec, ADRs, and AsciiDoc
+
+== Status
+
+Accepted
+
+== Context
+
+The project needs a clear way to propose changes, explain architectural decisions, and onboard new contributors. The repository is expected to work with both humans and agents, so the rules must be explicit and durable.
+
+== Decision
+
+We will use OpenSpec for change management, ADRs for architecturally significant decisions, and AsciiDoc for human-facing project documentation.
+
+`AGENTS.md` is the canonical contributor and agent instruction file. The developer guide must explain architecture and tech stack decisions and reference relevant ADRs.
+
+== Consequences
+
+Contributors have a consistent workflow for proposing and implementing changes. Major decisions are traceable. Documentation has a consistent format. This adds lightweight process overhead before substantial changes.

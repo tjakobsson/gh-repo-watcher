@@ -1,0 +1,17 @@
+= 0004. Use Python for Local Application
+
+== Status
+
+Accepted
+
+== Context
+
+The application runs locally from a developer machine and needs CLI commands, local callback handling, GitHub REST calls, and a small in-memory inventory.
+
+== Decision
+
+We will use Python 3.12+ for the local application and `uv` for environment and package management.
+
+== Consequences
+
+Python keeps the local tool approachable and provides standard-library support for most needs. GitHub App JWT signing requires a cryptographic signing implementation, so the application uses the `cryptography` dependency documented in `docs/developer-guide.adoc`.
