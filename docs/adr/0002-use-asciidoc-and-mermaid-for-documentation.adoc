@@ -1,0 +1,19 @@
+= 0002. Use AsciiDoc and Mermaid for Documentation
+
+== Status
+
+Accepted
+
+== Context
+
+The project needs human-facing documentation for developer orientation, architecture, and technology decisions. Diagrams should be readable and maintainable in source control.
+
+== Decision
+
+Human-facing project documentation will use AsciiDoc. Diagrams will use Mermaid where practical, with ASCII diagrams as a fallback when Mermaid is awkward or less readable.
+
+OpenSpec artifacts remain in the format required by the active OpenSpec schema.
+
+== Consequences
+
+Documentation has a consistent format and can include readable diagrams. Contributors must use `.adoc` for project documentation outside OpenSpec artifacts.

@@ -1,0 +1,19 @@
+= 0005. Use GitHub App Manifest Registration
+
+== Status
+
+Accepted
+
+== Context
+
+The GitHub App definition should be represented in code so other organizations can reuse the integration with their own runtime. Manual app setup would be harder to review and reproduce.
+
+== Decision
+
+We will represent the GitHub App registration with a versioned manifest and support GitHub's App Manifest flow from the local setup tooling. The manifest creates a public GitHub App so one app registration can be installed into multiple organizations, subject to each organization's admin approval.
+
+== Consequences
+
+The app definition can be reviewed and reused. The local setup can automate the manifest code conversion and credential capture. GitHub organization app installation, all-repository selection, and permission approval still require organization owner or administrator action. Public app visibility makes cross-organization installation possible, so the permission model must remain clear in documentation.
+
+Direct REST calls keep the manifest conversion, installation lookup, and installation-token flow explicit. A GitHub SDK is not needed for this limited setup surface.

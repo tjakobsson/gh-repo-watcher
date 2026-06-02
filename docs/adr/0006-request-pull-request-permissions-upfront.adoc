@@ -1,0 +1,17 @@
+= 0006. Request Pull Request Permissions Upfront
+
+== Status
+
+Accepted
+
+== Context
+
+The initial implementation discovers repositories, and future versions are expected to create pull requests. Increasing GitHub App permissions after installation requires organization owner approval.
+
+== Decision
+
+The GitHub App manifest will request `metadata: read`, `contents: write`, and `pull_requests: write` upfront.
+
+== Consequences
+
+Future pull request functionality can be added without a GitHub App permission upgrade. The initial app installation asks for broader permissions than discovery alone requires, so documentation must clearly state that the application does not create pull requests or modify repositories by default.

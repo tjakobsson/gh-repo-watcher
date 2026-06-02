@@ -1,0 +1,19 @@
+= 0007. Discover All Installed Repositories By Default
+
+== Status
+
+Accepted
+
+== Context
+
+The integration is an asset inventory for GitHub organization repositories. The GitHub App is expected to be installed at the organization level with access to all repositories.
+
+== Decision
+
+Repository discovery will include all repositories accessible to the GitHub App installation by default.
+
+Per-repository noisy features, such as dashboard issues or autofix pull requests, will require future opt-in repository configuration.
+
+== Consequences
+
+The asset inventory reflects the installation scope without requiring per-repository setup. Discovery remains read-only. Future side-effecting features need explicit opt-in behavior.

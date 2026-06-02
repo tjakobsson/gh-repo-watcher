@@ -1,0 +1,17 @@
+= 0008. Use In-Memory Inventory for Initial Release
+
+== Status
+
+Accepted
+
+== Context
+
+The initial release focuses on GitHub App registration, authentication, installation-token generation, and repository discovery. Persistent storage would introduce schema and migration decisions before they are needed.
+
+== Decision
+
+The initial release will store discovered repository records in memory for the current process.
+
+== Consequences
+
+The first implementation stays focused and has no persistence migration burden. Inventory data is lost when the process exits. Persistent storage requires a future ADR.

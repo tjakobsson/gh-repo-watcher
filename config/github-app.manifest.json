@@ -1,0 +1,13 @@
+{
+  "name": "gh-repo-watcher-local",
+  "url": "http://localhost:3000",
+  "redirect_url": "http://localhost:3000/github/app-manifest/callback",
+  "public": true,
+  "description": "Local GitHub organization repository inventory watcher.",
+  "default_permissions": {
+    "metadata": "read",
+    "contents": "write",
+    "pull_requests": "write"
+  },
+  "default_events": []
+}

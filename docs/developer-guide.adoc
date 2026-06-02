@@ -1,0 +1,242 @@
+= gh-repo-watcher Developer Guide
+
+== Purpose
+
+`gh-repo-watcher` is a local-first GitHub App integration for discovering repositories in a GitHub organization and keeping a local asset inventory.
+
+The current implementation runs from a developer machine. It registers/configures a GitHub App from a manifest, supports organization-level installation, creates installation tokens, and discovers all repositories accessible to the installation.
+
+== Start Here
+
+Read these files first:
+
+* `README.md` for quickstart commands.
+* `AGENTS.md` for repository working rules.
+* This developer guide for architecture, technology choices, and contribution workflow.
+* `docs/github-app-setup.adoc` for GitHub App setup and admin approval boundaries.
+* `docs/adr/` for decision history.
+
+== Development Setup
+
+[source,shell]
+----
+uv sync
+uv run gh-repo-watcher --help
+uv run pytest
+----
+
+== Change Workflow
+
+The project uses OpenSpec for change management. Before substantial implementation work:
+
+* Create or continue an OpenSpec change.
+* Capture requirements in specs.
+* Implement the tasks from the change.
+* Archive the change when implementation is complete.
+
+Use opencode with the OpenSpec workflow when collaborating with agents.
+
+== Architecture
+
+The architecture is intentionally small:
+
+* Python CLI.
+* GitHub App Manifest registration flow.
+* Local callback server for setup.
+* GitHub App JWT authentication.
+* Installation token generation.
+* Installation repository listing.
+* In-memory inventory.
+
+[mermaid]
+....
+flowchart TD
+    CLI[Local CLI] --> Register[Register GitHub App From Manifest]
+    Register --> Credentials[Store Local Credentials]
+    Admin[Org Admin] --> Install[Install App On All Repositories]
+    Credentials --> JWT[Generate App JWT]
+    JWT --> Installations[List App Installations]
+    Installations --> Token[Create Installation Token]
+    Install --> Token
+    Token --> Repositories[List Accessible Repositories]
+    Repositories --> Inventory[In-Memory Inventory]
+....
+
+ASCII fallback:
+
+[literal]
+----
+Local CLI
+  -> Register GitHub App from Manifest
+  -> Store local credentials
+  -> Generate app JWT
+  -> List app installations
+  -> Create installation token
+  -> List accessible repositories
+  -> In-memory inventory
+
+Org admin approval is required for installation and permissions.
+----
+
+== GitHub Admin Approval Boundary
+
+The project can automate app manifest registration support, credential capture, JWT creation, installation lookup, installation token creation, and repository listing.
+
+GitHub still requires organization owner or administrator approval for:
+
+* Installing the app in the organization.
+* Selecting all repositories.
+* Approving requested permissions.
+* Approving future permission increases, if any.
+
+== Module Responsibilities
+
+[cols="1,2",options="header"]
+|===
+| Module
+| Responsibility
+
+| `gh_repo_watcher.cli`
+| Command-line entrypoint.
+
+| `gh_repo_watcher.config`
+| Local settings and credential references.
+
+| `gh_repo_watcher.manifest`
+| Manifest loading and validation.
+
+| `gh_repo_watcher.setup_server`
+| Local manifest callback handling.
+
+| `gh_repo_watcher.github_app`
+| GitHub App JWTs, manifest conversion, installations, and installation tokens.
+
+| `gh_repo_watcher.repositories`
+| Paginated repository discovery.
+
+| `gh_repo_watcher.inventory`
+| In-memory repository inventory.
+|===
+
+== Tech Stack
+
+[cols="1,2,2",options="header"]
+|===
+| Area
+| Choice
+| Rationale
+
+| Language
+| Python 3.12+
+| Local tooling is approachable and most implementation needs are covered by the standard library.
+
+| Environment and package management
+| `uv`
+| Fast Python environment and dependency management.
+
+| GitHub API access
+| Standard-library HTTP client
+| Keeps the dependency surface small and avoids a GitHub SDK.
+
+| GitHub host configuration
+| `GH_HOST`, `GH_REPO_WATCHER_WEB_URL`, and `GH_REPO_WATCHER_API_URL`
+| Supports both GitHub.com and GitHub Enterprise Server instances. `GH_HOST` follows the GitHub CLI convention.
+
+| Local callback server
+| Standard-library HTTP server
+| Avoids a web framework for a small setup callback.
+
+| App JWT signing
+| `cryptography`
+| Mature, permissively licensed Python cryptography package used for RSA signing.
+
+| YAML output
+| `PyYAML`
+| Mature, MIT-licensed Python YAML serializer used for CLI YAML output.
+
+| GitHub App visibility
+| Public app
+| Allows one app registration to be installed into multiple organizations, subject to each organization's admin approval.
+
+| Inventory
+| In-memory records
+| Keeps storage simple until persistence is explicitly designed.
+
+| Documentation
+| AsciiDoc with Mermaid diagrams
+| Consistent source-controlled project documentation with readable diagrams.
+|===
+
+== ADR Index
+
+[cols="1,2,2",options="header"]
+|===
+| ADR
+| Decision
+| Why It Matters
+
+| xref:adr/0001-use-openspec-adrs-and-asciidoc.adoc[0001]
+| Use OpenSpec, ADRs, and AsciiDoc
+| Defines the project governance model.
+
+| xref:adr/0002-use-asciidoc-and-mermaid-for-documentation.adoc[0002]
+| Use AsciiDoc and Mermaid for Documentation
+| Defines documentation and diagram conventions.
+
+| xref:adr/0003-use-restricted-dependency-policy.adoc[0003]
+| Use Restricted Dependency Policy
+| Controls license, community, and supply-chain risk.
+
+| xref:adr/0004-use-python-for-local-application.adoc[0004]
+| Use Python for Local Application
+| Selects the implementation language and package manager.
+
+| xref:adr/0005-use-github-app-manifest-registration.adoc[0005]
+| Use GitHub App Manifest Registration
+| Makes app setup reviewable and reusable.
+
+| xref:adr/0006-request-pull-request-permissions-upfront.adoc[0006]
+| Request Pull Request Permissions Upfront
+| Avoids a later organization permission approval cycle for planned PR support.
+
+| xref:adr/0007-discover-all-installed-repositories-by-default.adoc[0007]
+| Discover All Installed Repositories By Default
+| Defines installation scope as inventory scope.
+
+| xref:adr/0008-use-in-memory-inventory-for-initial-release.adoc[0008]
+| Use In-Memory Inventory for Initial Release
+| Defers persistence until it is deliberately designed.
+|===
+
+== Side Effect Policy
+
+Repository discovery only reads repository metadata from GitHub. It must not create pull requests, issues, branches, commits, files, labels, or other repository changes during discovery.
+
+Per-repository noisy features are future opt-in features.
+
+== GitHub SDK Decision
+
+The project uses direct REST calls instead of a GitHub SDK for the current implementation.
+
+[cols="1,2",options="header"]
+|===
+| Reason
+| Rationale
+
+| Small API surface
+| The current implementation uses a small number of GitHub REST endpoints: manifest conversion, app installations, installation token creation, and installation repository listing.
+
+| Authentication clarity
+| GitHub App JWTs, installation tokens, permissions, and installation scope are security-sensitive. Direct calls keep that behavior explicit.
+
+| Enterprise host clarity
+| GitHub.com and GitHub Enterprise Server use different web/API base URLs. Direct HTTP keeps host behavior visible and easy to test.
+
+| Side-effect transparency
+| The app may later create pull requests. Explicit REST calls make it easier to see which operations can modify repositories.
+
+| Dependency policy
+| A GitHub SDK is not forbidden, but it must justify its value against license, maintenance, supply-chain, and complexity cost.
+|===
+
+Reconsider a GitHub SDK if the GitHub API surface grows enough that pagination, retries, GraphQL, previews, or endpoint coverage become more costly than the dependency.
